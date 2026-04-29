@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # 🟢 BASE DE DATOS
+  billar-db:
+    image: postgres:16
+    container_name: billar-db
+    environment:
+      POSTGRES_DB: billar_db
+      POSTGRES_USER: root
+      POSTGRES_PASSWORD: root12345
+    ports:
+      - '5435:5432'
+    volumes:
+      - billar-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U root -d billar_db']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 🟢 BACKEND SPRING BOOT
+  billar-service:
+    build: ./billar-service
+    container_name: billar-service
+    ports:
+      - '8083:8083'
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://billar-db:5432/billar_db
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root12345
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SERVER_PORT: 8083
+    depends_on:
+      billar-db:
+        condition: service_healthy
+
+volumes:
+  billar-db-data:
